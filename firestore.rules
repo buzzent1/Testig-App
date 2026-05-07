@@ -1,0 +1,87 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ---------------------------------------------------------
+    // PILLAR 3: Global Helpers
+    // ---------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    // ---------------------------------------------------------
+    // PILLAR 1: Default Deny
+    // ---------------------------------------------------------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------------------------------------------------------
+    // PILLAR 2: Validation Blueprints
+    // ---------------------------------------------------------
+    function isValidNewsStory(data) {
+      return data.viralHeadline is string && data.viralHeadline.size() <= 1000
+        && data.category is string
+        && data.viralScore is number 
+        && data.timestamp == request.time
+        && data.keys().hasAll(['id', 'originalHeadline', 'viralHeadline', 'category', 'summary', 'script', 'pressRelease', 'viralScore', 'timestamp']);
+    }
+
+    function isValidSavedStory(data) {
+      return data.storyId is string && data.storyId.size() <= 128
+        && data.savedAt == request.time;
+    }
+
+    // ---------------------------------------------------------
+    // CORES
+    // ---------------------------------------------------------
+
+    // User Profiles
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) 
+        && incoming().userId == request.auth.uid
+        && incoming().keys().hasAll(['userId', 'youtubeChannel'])
+        && incoming().keys().size() >= 2;
+      
+      // Saved Stories (Subcollection)
+      match /saved_stories/{storyId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(storyId) && isValidSavedStory(incoming());
+        allow delete: if isOwner(userId);
+      }
+
+      // Seen Stories Tracking
+      match /seen_stories/{storyId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(storyId);
+      }
+    }
+
+    // Global News Feed
+    match /news/{storyId} {
+      // PILLAR 8: Secure List Queries
+      // We allow signed-in users to read news. 
+      // We remove the resource.data.category check from list to prevent global blocking if one doc is malformed.
+      allow read: if isSignedIn();
+      
+      // Creation
+      allow create: if isSignedIn() && isValidId(storyId) && isValidNewsStory(incoming());
+      
+      // No updates or deletes by users
+      allow update, delete: if false;
+    }
+  }
+}

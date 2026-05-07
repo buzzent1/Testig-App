@@ -1,0 +1,61 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Stores user configuration for their YouTube channel and broadcasting preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "youtubeChannel": { "type": "string" },
+        "broadcasterPersona": { "type": "string" },
+        "viralPotentialScore": { "type": "number" },
+        "seenStories": { "type": "array", "items": { "type": "string" } },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "youtubeChannel"]
+    },
+    "NewsStory": {
+      "title": "News Story",
+      "description": "Represents a single news item pulled from the web and processed by AI.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "originalHeadline": { "type": "string" },
+        "viralHeadline": { "type": "string" },
+        "category": { "type": "string", "enum": ["rap", "local", "trending"] },
+        "sourceUrl": { "type": "string" },
+        "summary": { "type": "string" },
+        "script": { "type": "string" },
+        "pressRelease": { "type": "string" },
+        "viralScore": { "type": "number" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["originalHeadline", "viralHeadline", "category", "timestamp"]
+    },
+    "SavedStory": {
+      "title": "Saved Story",
+      "description": "A story saved by a user for future reference or printing.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "storyId": { "type": "string" },
+        "savedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "storyId", "savedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "Stores user profiles."
+    },
+    "/news": {
+      "schema": "NewsStory",
+      "description": "Global cache of processed news stories."
+    },
+    "/users/{userId}/saved_stories/{storyId}": {
+      "schema": "SavedStory",
+      "description": "User's saved news stories."
+    }
+  }
+}

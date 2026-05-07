@@ -1,0 +1,12 @@
+{
+  "name": "ViralVox: The Broadcaster's Powerhouse",
+  "description": "AI-powered news network for viral YouTube broadcasting, featuring real-time trending rap and local news optimization.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": [
+    "AI News Aggregation",
+    "Viral Headline Optimization",
+    "Algorithm Trigger Analysis",
+    "Real-time Chat Interaction",
+    "Broadcast Teleprompter"
+  ]
+}
